@@ -1,101 +1,144 @@
-"use client"
-import { Todo } from '@prisma/client';
-import { useState, useEffect } from 'react';
+"use client";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
+import { TodoItem } from "./types";
+import { computeSchedule } from "../lib/scheduling";
+import TaskForm from "./components/TaskForm";
+import TaskCard from "./components/TaskCard";
+
+const DependencyGraph = dynamic(() => import("./components/DependencyGraph"), {
+  ssr: false,
+  loading: () => (
+    <div className="card flex items-center justify-center h-48">
+      <div className="skeleton w-28 h-3 rounded" />
+    </div>
+  ),
+});
 
 export default function Home() {
-  const [newTodo, setNewTodo] = useState('');
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"tasks" | "graph">("tasks");
 
-  useEffect(() => {
-    fetchTodos();
+  const fetchTodos = useCallback(async () => {
+    try {
+      const res = await fetch("/api/todos");
+      const data = await res.json();
+      setTodos(Array.isArray(data) ? data : []);
+    } catch { /* silent */ } finally { setLoading(false); }
   }, []);
 
-  const fetchTodos = async () => {
+  useEffect(() => { fetchTodos(); }, [fetchTodos]);
+
+  const schedule = useMemo(() => computeSchedule(todos), [todos]);
+
+  const handleDelete = async (id: number) => {
     try {
-      const res = await fetch('/api/todos');
-      const data = await res.json();
-      setTodos(data);
-    } catch (error) {
-      console.error('Failed to fetch todos:', error);
-    }
+      await fetch(`/api/todos/${id}`, { method: "DELETE" });
+      fetchTodos();
+    } catch { /* silent */ }
   };
 
-  const handleAddTodo = async () => {
-    if (!newTodo.trim()) return;
-    try {
-      await fetch('/api/todos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newTodo }),
-      });
-      setNewTodo('');
-      fetchTodos();
-    } catch (error) {
-      console.error('Failed to add todo:', error);
-    }
-  };
-
-  const handleDeleteTodo = async (id:any) => {
-    try {
-      await fetch(`/api/todos/${id}`, {
-        method: 'DELETE',
-      });
-      fetchTodos();
-    } catch (error) {
-      console.error('Failed to delete todo:', error);
-    }
-  };
+  const criticalCount = [...schedule.values()].filter((s) => s.onCriticalPath).length;
+  const overdueCount = todos.filter((t) => t.dueDate && new Date(t.dueDate) < new Date()).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-500 to-red-500 flex flex-col items-center p-4">
-      <div className="w-full max-w-md">
-        <h1 className="text-4xl font-bold text-center text-white mb-8">Things To Do App</h1>
-        <div className="flex mb-6">
-          <input
-            type="text"
-            className="flex-grow p-3 rounded-l-full focus:outline-none text-gray-700"
-            placeholder="Add a new todo"
-            value={newTodo}
-            onChange={(e) => setNewTodo(e.target.value)}
-          
-          />
-          <input type="date" />
-          <button
-            onClick={handleAddTodo}
-            className="bg-white text-indigo-600 p-3 rounded-r-full hover:bg-gray-100 transition duration-300"
-          >
-            Add
-          </button>
-        </div>
-        <ul>
-          {todos.map((todo:Todo) => (
-            <li
-              key={todo.id}
-              className="flex justify-between items-center bg-white bg-opacity-90 p-4 mb-4 rounded-lg shadow-lg"
-            >
-              <span className="text-gray-800">{todo.title}</span>
-              <button
-                onClick={() => handleDeleteTodo(todo.id)}
-                className="text-red-500 hover:text-red-700 transition duration-300"
-              >
-                {/* Delete Icon */}
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+    <div className="min-h-screen py-10 px-5 md:px-10">
+      <div className="max-w-5xl mx-auto">
+
+        {/* Header */}
+        <header className="mb-8 anim-fadeUp">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)]">
+            Task Planner
+          </h1>
+          <p className="text-[var(--ink-3)] text-sm mt-1">
+            Plan smarter. See what blocks what, and what to do first.
+          </p>
+        </header>
+
+        {/* Stats */}
+        {todos.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-7 anim-fadeUp anim-d1">
+            <div className="flex items-center gap-2 text-xs text-[var(--ink-3)] bg-[var(--surface)] border border-[var(--border)] rounded-full px-3.5 py-1.5">
+              <span className="font-mono font-semibold text-[var(--ink)]">{todos.length}</span> tasks
+            </div>
+            {criticalCount > 0 && (
+              <div className="flex items-center gap-2 text-xs text-[var(--amber)] bg-[var(--amber-bg)] border border-[rgba(251,191,36,0.2)] rounded-full px-3.5 py-1.5">
+                <span className="font-mono font-semibold">{criticalCount}</span> critical
+              </div>
+            )}
+            {overdueCount > 0 && (
+              <div className="flex items-center gap-2 text-xs text-[var(--red)] bg-[var(--red-bg)] border border-[rgba(239,68,68,0.2)] rounded-full px-3.5 py-1.5">
+                <span className="font-mono font-semibold">{overdueCount}</span> overdue
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-7 items-start">
+
+          {/* Form */}
+          <aside className="lg:sticky lg:top-8">
+            <TaskForm todos={todos} onCreated={fetchTodos} />
+          </aside>
+
+          {/* Content */}
+          <main>
+            <div className="flex gap-1 mb-5 anim-fadeUp anim-d2">
+              {(["tasks", "graph"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`btn text-sm px-4 py-2 ${
+                    activeTab === tab ? "btn-primary" : "btn-ghost"
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </li>
-          ))}
-        </ul>
+                  {tab === "tasks" ? `Tasks (${todos.length})` : "Dependencies"}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === "tasks" && (
+              <>
+                {loading && (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((i) => <div key={i} className="card h-32 skeleton" />)}
+                  </div>
+                )}
+                {!loading && todos.length === 0 && (
+                  <div className="card flex flex-col items-center justify-center h-48 anim-fadeUp">
+                    <p className="text-[var(--ink-3)] text-sm">No tasks yet</p>
+                    <p className="text-[var(--ink-3)] text-xs mt-1 opacity-50">Add one to get started.</p>
+                  </div>
+                )}
+                {!loading && todos.length > 0 && (
+                  <ul className="space-y-3">
+                    {todos.map((todo, index) => (
+                      <TaskCard
+                        key={todo.id}
+                        todo={todo}
+                        scheduled={schedule.get(todo.id)}
+                        allTodos={todos}
+                        onDelete={handleDelete}
+                        index={index}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {activeTab === "graph" && (
+              <DependencyGraph todos={todos} schedule={schedule} />
+            )}
+          </main>
+        </div>
+
+        <footer className="mt-16 pt-5 border-t border-[var(--border)]">
+          <p className="text-[var(--ink-3)] text-[0.6875rem] opacity-30 text-center">
+            Soma Capital Technical Assessment
+          </p>
+        </footer>
       </div>
     </div>
   );

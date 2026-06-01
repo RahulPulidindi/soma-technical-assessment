@@ -3,25 +3,295 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg:           #1c1917;
+  --bg-warm:      #231f1c;
+  --surface:      #292524;
+  --surface-hover: #302b28;
+  --ink:          #fafaf9;
+  --ink-2:        #d6d3d1;
+  --ink-3:        #a8a29e;
+  --accent:       #f97316;
+  --accent-hover: #ea580c;
+  --accent-soft:  rgba(249, 115, 22, 0.12);
+  --amber:        #fbbf24;
+  --amber-bg:     rgba(251, 191, 36, 0.1);
+  --red:          #ef4444;
+  --red-bg:       rgba(239, 68, 68, 0.1);
+  --border:       #3f3a36;
+  --border-2:     #57534e;
+  --radius:       12px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+
+  /* Subtle warm radial glow in the top-left */
+  background-image:
+    radial-gradient(ellipse 70% 50% at 10% 5%, rgba(249, 115, 22, 0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 90% 80%, rgba(251, 191, 36, 0.03) 0%, transparent 60%);
+  background-attachment: fixed;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
+
+/* ── Cards ──────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
+}
+.card:hover {
+  border-color: var(--border-2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  transform: translateY(-1px);
+}
+.card.critical {
+  border-left: 3px solid var(--amber);
+}
+
+/* ── Inputs ─────────────────────────────────────────────────────────────────── */
+.app-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: inherit;
+  padding: 0.55rem 0.75rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+  font-size: 0.8125rem;
+}
+.app-input::placeholder { color: var(--ink-3); }
+.app-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────────── */
+.btn {
+  font-family: inherit;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.12s;
+  border: none;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.8125rem;
+}
+.btn:active { transform: scale(0.98); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent-hover); box-shadow: 0 2px 12px rgba(249, 115, 22, 0.25); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink-3);
+}
+.btn-ghost:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-2);
+  color: var(--ink-2);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--ink-3);
+  border: none;
+  padding: 0.35rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.btn-danger:hover {
+  color: var(--red);
+  background: var(--red-bg);
+}
+
+/* ── Tags ───────────────────────────────────────────────────────────────────── */
+.tag {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.tag-default {
+  background: var(--bg);
+  color: var(--ink-3);
+  border: 1px solid var(--border);
+}
+.tag-active {
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid var(--accent);
+}
+.tag-highlight {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(249, 115, 22, 0.25);
+}
+.tag-amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+}
+.tag-red {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+.tag-muted {
+  background: rgba(168, 162, 158, 0.08);
+  color: var(--ink-3);
+  border: 1px solid transparent;
+}
+
+/* ── Skeleton ───────────────────────────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+  background-size: 600px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: var(--radius);
+}
+
+/* ── Animations ─────────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.anim-fadeUp { animation: fadeUp 0.35s ease both; }
+.anim-d1 { animation-delay: 0.04s; }
+.anim-d2 { animation-delay: 0.08s; }
+.anim-d3 { animation-delay: 0.12s; }
+.anim-d4 { animation-delay: 0.16s; }
+
+/* ── React Flow ─────────────────────────────────────────────────────────────── */
+.react-flow__background { background: transparent !important; }
+.react-flow__edge-path { stroke: var(--border-2) !important; stroke-width: 1.5 !important; }
+.react-flow__edge.critical .react-flow__edge-path { stroke: var(--amber) !important; stroke-width: 2 !important; }
+.react-flow__controls {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3) !important;
+}
+.react-flow__controls-button {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  fill: var(--ink-2) !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+.react-flow__controls-button:hover {
+  background: var(--surface-hover) !important;
+  fill: var(--accent) !important;
+}
+.react-flow__controls-button svg {
+  fill: inherit !important;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-2); }
+
+/* ── react-datepicker theme overrides ───────────────────────────────────────── */
+.react-datepicker-wrapper { width: 100%; }
+.react-datepicker__input-container input {
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  color: var(--ink) !important;
+  font-family: inherit !important;
+  padding: 0.55rem 0.75rem !important;
+  width: 100% !important;
+  font-size: 0.8125rem !important;
+  transition: border-color 0.15s, box-shadow 0.15s !important;
+}
+.react-datepicker__input-container input:focus {
+  outline: none !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft) !important;
+}
+.react-datepicker__input-container input::placeholder {
+  color: var(--ink-3) !important;
+}
+.react-datepicker-popper { z-index: 50 !important; }
+.react-datepicker {
+  font-family: 'Instrument Sans', -apple-system, sans-serif !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35) !important;
+  color: var(--ink) !important;
+}
+.react-datepicker__header {
+  background: var(--bg-warm) !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: var(--radius) var(--radius) 0 0 !important;
+}
+.react-datepicker__current-month,
+.react-datepicker__day-name {
+  color: var(--ink-2) !important;
+}
+.react-datepicker__day {
+  color: var(--ink-2) !important;
+  border-radius: 6px !important;
+}
+.react-datepicker__day:hover {
+  background: var(--surface-hover) !important;
+  color: var(--ink) !important;
+}
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+.react-datepicker__day--today {
+  font-weight: 700 !important;
+  color: var(--accent) !important;
+}
+.react-datepicker__day--today.react-datepicker__day--selected {
+  color: #fff !important;
+}
+.react-datepicker__day--outside-month {
+  color: var(--border-2) !important;
+}
+.react-datepicker__navigation-icon::before {
+  border-color: var(--ink-3) !important;
+}
+.react-datepicker__navigation:hover *::before {
+  border-color: var(--accent) !important;
+}
+.react-datepicker__triangle { display: none !important; }

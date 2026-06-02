@@ -48,34 +48,58 @@ Implement a task dependency system that allows tasks to depend on other tasks. T
 
 ## Solution
 
-Rebuilt the todo app from scratch into a task planner that actually helps you think about what to work on and in what order.
+Rebuilt the todo app into a full task planner with scheduling intelligence, dependency tracking, and a polished dark-themed UI.
 
 ### Due dates
 
-Each task can have a due date, picked from a calendar dropdown. The date shows up on the task card, and if it's past due, it turns red so you can't miss it.
+Each task can have a due date via a calendar dropdown. Overdue tasks are flagged in red on the card and in the stats bar.
 
 ### Image previews
 
-When you create a task, the server searches the [Pexels API](https://www.pexels.com/api/) using the task title and attaches a relevant photo. The image loads with a shimmer animation, and if nothing comes back (bad query, API down, etc.), the card just renders without one — no errors, no broken state.
+On creation, the server queries the Pexels API with the task title and attaches a photo. Images load with a shimmer skeleton; if the API fails, the card renders cleanly without one.
 
 ### Task dependencies
 
-This is the core of the app. You can mark any task as depending on other tasks. When you do, the system:
+The core system:
 
-- **Prevents circular dependencies** — the API runs a graph traversal before saving and rejects anything that would create a loop.
-- **Computes the critical path** — using a forward/backward pass (CPM), it finds the longest chain of dependent tasks and highlights them in amber. These are the tasks that, if delayed, would delay the whole project.
-- **Calculates earliest start dates** — each task shows when it can realistically begin, based on how long its dependencies will take.
-- **Visualizes the dependency graph** — an interactive node graph (built with React Flow) lays tasks out by their earliest start time, with critical-path edges animated so you can see the bottleneck at a glance.
+- **Multiple dependencies** — select any combination of existing tasks as blockers when creating or editing.
+- **Circular dependency prevention** — the API runs a DFS traversal before saving and rejects cycles with a clear error message (surfaced via toast).
+- **Critical path** — forward/backward pass (CPM) identifies the longest chain and highlights it in amber. These tasks, if delayed, delay the entire project.
+- **Earliest start dates** — each task shows when it can realistically begin, calculated from its dependency chain's total duration.
+- **Interactive dependency graph** — React Flow lays tasks out by earliest start time. Critical-path edges animate. Completed tasks glow green.
+
+### Beyond the requirements
+
+- **Task completion** — circular checkbox toggle with optimistic UI. Completed tasks sort to the bottom, show strikethrough, and turn green in the dependency graph.
+- **Inline editing** — pencil icon expands a card into an edit form (title, due date, duration, dependencies). Save calls PATCH and refetches.
+- **Toast notifications** — lightweight context-based system. Surfaces errors (failed deletes, cycle rejections, network issues) and confirmations. Auto-dismiss after 4 seconds.
+- **Keyboard shortcut** — `⌘↵` / `Ctrl+Enter` submits the form from any field.
+- **Performance** — handlers wrapped in `useCallback`, stats memoized, `TaskCard` wrapped in `React.memo` to prevent cascading re-renders.
 
 ### How it's built
 
-- **Next.js 14** (App Router) for the frontend and API routes
-- **Prisma + SQLite** for the database, with a self-referencing many-to-many relation for dependencies
-- **Tailwind CSS** for styling — dark warm theme with orange accents
-- **React Flow** (`@xyflow/react`) for the dependency graph
-- **react-datepicker** for the calendar
-- The Pexels API key lives in `.env` server-side and never reaches the client
-- The scheduling logic (`lib/scheduling.ts`) is pure TypeScript with no external dependencies
+| Layer | Tech |
+|-------|------|
+| Framework | Next.js 14 (App Router) |
+| Database | Prisma + SQLite, self-referencing many-to-many for dependencies |
+| Styling | Tailwind CSS — dark warm stone theme with orange accents |
+| Graph | React Flow (`@xyflow/react`) |
+| Date picker | `react-datepicker` |
+| Scheduling | Pure TypeScript CPM implementation (`lib/scheduling.ts`) |
+| Image API | Pexels — key stored server-side in `.env` |
+
+### Running locally
+
+```bash
+git clone https://github.com/RahulPulidindi/soma-technical-assessment.git
+cd soma-technical-assessment
+npm install
+cp .env.example .env   # add your PEXELS_API_KEY
+npx prisma db push
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
 
 ### Screenshot
 

@@ -46,19 +46,37 @@ function buildLayout(todos: TodoItem[], schedule: Map<number, ScheduledTask>) {
     const row = colCounts.get(ci) ?? 0;
     colCounts.set(ci, row + 1);
     const onCritical = s?.onCriticalPath ?? false;
+    const isDone = todo.completed;
+
+    let bg = "#292524";
+    let border = "1px solid #3f3a36";
+    let borderLeft: string | undefined = undefined;
+    let color = "#d6d3d1";
+
+    if (isDone) {
+      bg = "rgba(34,197,94,0.08)";
+      border = "1px solid rgba(34,197,94,0.3)";
+      borderLeft = "3px solid #22c55e";
+      color = "#4ade80";
+    } else if (onCritical) {
+      bg = "rgba(251,191,36,0.08)";
+      border = "1px solid rgba(251,191,36,0.3)";
+      borderLeft = "3px solid #fbbf24";
+      color = "#fbbf24";
+    }
 
     nodes.push({
       id: String(todo.id),
       position: { x: ci * (NODE_W + H_GAP), y: row * (NODE_H + V_GAP) },
-      data: { label: todo.title },
+      data: { label: isDone ? `✓ ${todo.title}` : todo.title },
       style: {
         width: NODE_W,
         height: NODE_H,
-        background: onCritical ? "rgba(251,191,36,0.08)" : "#292524",
-        border: `1px solid ${onCritical ? "rgba(251,191,36,0.3)" : "#3f3a36"}`,
-        borderLeft: onCritical ? "3px solid #fbbf24" : undefined,
+        background: bg,
+        border,
+        borderLeft,
         borderRadius: "10px",
-        color: onCritical ? "#fbbf24" : "#d6d3d1",
+        color,
         fontFamily: "'Instrument Sans', system-ui, sans-serif",
         fontSize: "11px",
         fontWeight: 500,
@@ -72,6 +90,7 @@ function buildLayout(todos: TodoItem[], schedule: Map<number, ScheduledTask>) {
         overflow: "hidden",
         lineHeight: 1.35,
         cursor: "default",
+        opacity: isDone ? 0.75 : 1,
       },
     });
   }
@@ -79,18 +98,25 @@ function buildLayout(todos: TodoItem[], schedule: Map<number, ScheduledTask>) {
   const criticalIds = new Set(
     [...schedule.values()].filter((s) => s.onCriticalPath).map((s) => s.id)
   );
+  const completedIds = new Set(todos.filter((t) => t.completed).map((t) => t.id));
 
   const edges: Edge[] = [];
   for (const todo of todos) {
     for (const dep of todo.dependencies) {
-      const isCritical = criticalIds.has(todo.id) && criticalIds.has(dep.id);
+      const bothDone = completedIds.has(todo.id) && completedIds.has(dep.id);
+      const isCritical = !bothDone && criticalIds.has(todo.id) && criticalIds.has(dep.id);
+
+      let strokeColor = "#57534e";
+      if (bothDone) strokeColor = "#22c55e";
+      else if (isCritical) strokeColor = "#fbbf24";
+
       edges.push({
         id: `${dep.id}-${todo.id}`,
         source: String(dep.id),
         target: String(todo.id),
         className: isCritical ? "critical" : "",
-        markerEnd: { type: MarkerType.ArrowClosed, color: isCritical ? "#fbbf24" : "#57534e", width: 12, height: 12 },
-        style: { stroke: isCritical ? "#fbbf24" : "#57534e", strokeWidth: isCritical ? 2 : 1.5 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: strokeColor, width: 12, height: 12 },
+        style: { stroke: strokeColor, strokeWidth: isCritical ? 2 : 1.5, opacity: bothDone ? 0.6 : 1 },
         animated: isCritical,
       });
     }

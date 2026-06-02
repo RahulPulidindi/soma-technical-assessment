@@ -1,10 +1,11 @@
 "use client";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { TodoItem } from "./types";
 import { computeSchedule } from "../lib/scheduling";
 import TaskForm from "./components/TaskForm";
 import TaskCard from "./components/TaskCard";
+import { useToast } from "./components/Toast";
 
 const DependencyGraph = dynamic(() => import("./components/DependencyGraph"), {
   ssr: false,
@@ -19,28 +20,79 @@ export default function Home() {
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"tasks" | "graph">("tasks");
+  const { showToast } = useToast();
+  const toastRef = useRef(showToast);
+  toastRef.current = showToast;
 
   const fetchTodos = useCallback(async () => {
     try {
       const res = await fetch("/api/todos");
       const data = await res.json();
       setTodos(Array.isArray(data) ? data : []);
-    } catch { /* silent */ } finally { setLoading(false); }
+    } catch {
+      toastRef.current("Failed to fetch tasks. Check your connection.", "error");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { fetchTodos(); }, [fetchTodos]);
 
   const schedule = useMemo(() => computeSchedule(todos), [todos]);
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = useCallback(async (id: number) => {
     try {
-      await fetch(`/api/todos/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/todos/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
       fetchTodos();
-    } catch { /* silent */ }
-  };
+    } catch {
+      toastRef.current("Failed to delete task. Please try again.", "error");
+    }
+  }, [fetchTodos]);
 
-  const criticalCount = [...schedule.values()].filter((s) => s.onCriticalPath).length;
-  const overdueCount = todos.filter((t) => t.dueDate && new Date(t.dueDate) < new Date()).length;
+  const handleToggle = useCallback(async (id: number, completed: boolean) => {
+    setTodos((prev) => prev.map((t) => t.id === id ? { ...t, completed } : t));
+    try {
+      const res = await fetch(`/api/todos/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed }),
+      });
+      if (!res.ok) throw new Error();
+      fetchTodos();
+    } catch {
+      setTodos((prev) => prev.map((t) => t.id === id ? { ...t, completed: !completed } : t));
+      toastRef.current("Failed to update task status.", "error");
+    }
+  }, [fetchTodos]);
+
+  const handleUpdate = useCallback(async (
+    id: number,
+    data: Partial<Pick<TodoItem, "title" | "dueDate" | "estimatedDays"> & { dependencyIds: number[] }>
+  ) => {
+    try {
+      const res = await fetch(`/api/todos/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toastRef.current(json.error ?? "Failed to update task.", "error");
+        return;
+      }
+      toastRef.current("Task updated.", "success");
+      fetchTodos();
+    } catch {
+      toastRef.current("Network error. Could not save changes.", "error");
+    }
+  }, [fetchTodos]);
+
+  const { criticalCount, overdueCount, completedCount } = useMemo(() => ({
+    criticalCount: [...schedule.values()].filter((s) => s.onCriticalPath).length,
+    overdueCount: todos.filter((t) => !t.completed && t.dueDate && new Date(t.dueDate) < new Date()).length,
+    completedCount: todos.filter((t) => t.completed).length,
+  }), [todos, schedule]);
 
   return (
     <div className="min-h-screen py-10 px-5 md:px-10">
@@ -62,6 +114,11 @@ export default function Home() {
             <div className="flex items-center gap-2 text-xs text-[var(--ink-3)] bg-[var(--surface)] border border-[var(--border)] rounded-full px-3.5 py-1.5">
               <span className="font-mono font-semibold text-[var(--ink)]">{todos.length}</span> tasks
             </div>
+            {completedCount > 0 && (
+              <div className="flex items-center gap-2 text-xs text-[var(--accent)] bg-[var(--accent-soft)] border border-[rgba(249,115,22,0.2)] rounded-full px-3.5 py-1.5">
+                <span className="font-mono font-semibold">{completedCount}</span> done
+              </div>
+            )}
             {criticalCount > 0 && (
               <div className="flex items-center gap-2 text-xs text-[var(--amber)] bg-[var(--amber-bg)] border border-[rgba(251,191,36,0.2)] rounded-full px-3.5 py-1.5">
                 <span className="font-mono font-semibold">{criticalCount}</span> critical
@@ -89,9 +146,7 @@ export default function Home() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`btn text-sm px-4 py-2 ${
-                    activeTab === tab ? "btn-primary" : "btn-ghost"
-                  }`}
+                  className={`btn text-sm px-4 py-2 ${activeTab === tab ? "btn-primary" : "btn-ghost"}`}
                 >
                   {tab === "tasks" ? `Tasks (${todos.length})` : "Dependencies"}
                 </button>
@@ -120,6 +175,8 @@ export default function Home() {
                         scheduled={schedule.get(todo.id)}
                         allTodos={todos}
                         onDelete={handleDelete}
+                        onToggle={handleToggle}
+                        onUpdate={handleUpdate}
                         index={index}
                       />
                     ))}

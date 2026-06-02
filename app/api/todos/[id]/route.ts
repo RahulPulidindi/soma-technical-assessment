@@ -48,12 +48,13 @@ export async function PATCH(request: Request, { params }: Params) {
 
   try {
     const body = await request.json();
-    const { title, dueDate, estimatedDays, dependencyIds } = body;
+    const { title, dueDate, estimatedDays, dependencyIds, completed } = body;
 
     const updateData: Record<string, unknown> = {};
     if (title !== undefined) updateData.title = title.trim();
     if (dueDate !== undefined) updateData.dueDate = dueDate ? new Date(dueDate) : null;
     if (estimatedDays !== undefined) updateData.estimatedDays = Number(estimatedDays);
+    if (completed !== undefined) updateData.completed = Boolean(completed);
 
     if (dependencyIds !== undefined) {
       const depIds: number[] = Array.isArray(dependencyIds)

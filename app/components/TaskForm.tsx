@@ -1,5 +1,5 @@
 "use client";
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useEffect, useRef } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { TodoItem } from "../types";
@@ -16,6 +16,17 @@ export default function TaskForm({ todos, onCreated }: Props) {
   const [dependencyIds, setDependencyIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        formRef.current?.requestSubmit();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   const toggleDep = (id: number) => {
     setDependencyIds((prev) =>
@@ -57,7 +68,7 @@ export default function TaskForm({ todos, onCreated }: Props) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="card p-5 anim-fadeUp anim-d1 space-y-4">
+    <form ref={formRef} onSubmit={handleSubmit} className="card p-5 anim-fadeUp anim-d1 space-y-4">
       <p className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wide">
         New task
       </p>
@@ -137,9 +148,12 @@ export default function TaskForm({ todos, onCreated }: Props) {
       <button
         type="submit"
         disabled={loading || !title.trim()}
-        className="btn btn-primary w-full"
+        className="btn btn-primary w-full flex items-center justify-center gap-2"
       >
-        {loading ? "Creating..." : "Add Task"}
+        <span>{loading ? "Creating..." : "Add Task"}</span>
+        {!loading && (
+          <span className="text-[0.6rem] opacity-50 font-mono">⌘↵</span>
+        )}
       </button>
     </form>
   );

@@ -5,7 +5,7 @@ import { searchImage } from '@/lib/pexels';
 export async function GET() {
   try {
     const todos = await prisma.todo.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ completed: 'asc' }, { createdAt: 'desc' }],
       include: {
         dependencies: { select: { id: true } },
       },

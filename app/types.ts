@@ -5,5 +5,6 @@ export interface TodoItem {
   dueDate: string | null;
   imageUrl: string | null;
   estimatedDays: number;
+  completed: boolean;
   dependencies: { id: number }[];
 }

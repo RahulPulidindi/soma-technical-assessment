@@ -14,6 +14,7 @@ model Todo {
   dueDate       DateTime?
   imageUrl      String?
   estimatedDays Int       @default(1)
+  completed     Boolean   @default(false)
   dependencies  Todo[]    @relation("TodoDeps")
   dependents    Todo[]    @relation("TodoDeps")
 }

@@ -78,15 +78,15 @@ The core system:
 
 ### How it's built
 
-| Layer | Tech |
-|-------|------|
-| Framework | Next.js 14 (App Router) |
-| Database | Prisma + SQLite, self-referencing many-to-many for dependencies |
-| Styling | Tailwind CSS — dark warm stone theme with orange accents |
-| Graph | React Flow (`@xyflow/react`) |
-| Date picker | `react-datepicker` |
-| Scheduling | Pure TypeScript CPM implementation (`lib/scheduling.ts`) |
-| Image API | Pexels — key stored server-side in `.env` |
+| Layer       | Tech                                                            |
+| ----------- | --------------------------------------------------------------- |
+| Framework   | Next.js 14 (App Router)                                         |
+| Database    | Prisma + SQLite, self-referencing many-to-many for dependencies |
+| Styling     | Tailwind CSS — dark warm stone theme with orange accents        |
+| Graph       | React Flow (`@xyflow/react`)                                    |
+| Date picker | `react-datepicker`                                              |
+| Scheduling  | Pure TypeScript CPM implementation (`lib/scheduling.ts`)        |
+| Image API   | Pexels — key stored server-side in `.env`                       |
 
 ### Running locally
 
@@ -100,10 +100,6 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
-
-### Screenshot
-
-> _Add a screenshot here after running `npm run dev`_
 
 ---
 
